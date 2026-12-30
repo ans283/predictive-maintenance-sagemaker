@@ -1,11 +1,13 @@
 # Predictive Maintenance: Machine Failure Risk
 
+[![CI](https://github.com/ans283/predictive-maintenance-sagemaker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ans283/predictive-maintenance-sagemaker/actions/workflows/ci.yml)
+
 Predicts whether a machine reading indicates a failure, using the
 [AI4I 2020 dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset)
 (10,000 readings, 339 failures).
 
-**Status:** the ML pipeline, prediction API and Docker image work locally. AWS SageMaker and CI/CD
-are planned.
+**Status:** the ML pipeline, prediction API, Docker image and CI are working. AWS SageMaker
+deployment is planned.
 
 ## Results
 
@@ -106,6 +108,15 @@ Response:
 Readings outside physical limits, unknown fields and missing values return a 422 error that names
 the problem. Each request is logged as one line of JSON with an id, status and duration. The
 container runs as a non-root user. The API has no login, so don't expose it publicly as it is.
+
+## Continuous integration
+
+Every push runs [this workflow](.github/workflows/ci.yml) on GitHub Actions:
+
+1. Check code style with Ruff and run the tests.
+2. Train a quick model, build the Docker image, start it and check its predictions.
+
+The quick model only proves that the image works. The results above come from the full training run.
 
 ## Design choices
 
