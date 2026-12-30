@@ -1,0 +1,10 @@
+# Send only what the image needs.
+*
+!pyproject.toml
+!requirements-lock.txt
+!src
+!artifacts
+artifacts/*
+!artifacts/model
+**/__pycache__
+**/*.egg-info

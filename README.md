@@ -4,7 +4,8 @@ Predicts whether a machine reading indicates a failure, using the
 [AI4I 2020 dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset)
 (10,000 readings, 339 failures).
 
-**Status:** Phase 1 (local ML pipeline) is complete. AWS SageMaker, the API and CI/CD are planned.
+**Status:** the ML pipeline, prediction API and Docker image work locally. AWS SageMaker and CI/CD
+are planned.
 
 ## Results
 
@@ -70,7 +71,43 @@ Yes, mostly by removing false alarms:
 | 3 | `python -m predmaint.evaluate` | Scores the test set and applies the quality gate |
 | - | `python -m predmaint.predict in.csv out.csv` | Scores new readings |
 
-Design choices:
+## Prediction API
+
+Train the model first (steps 1 and 2), then build and run the container:
+
+```powershell
+docker build -t predmaint-api .
+docker run --rm -p 127.0.0.1:8080:8080 predmaint-api
+```
+
+Open <http://127.0.0.1:8080/docs> to try it in the browser. (On Windows, `localhost` can add about
+2 seconds to each scripted request.) To run it without Docker, use
+`uvicorn predmaint.api:app --port 8080`.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /predict` | Failure risk and alert for 1 to 1,000 readings |
+| `GET /model` | Which model is loaded, and its alert threshold |
+| `GET /health` | Used by Docker to check the service is running |
+
+Example request:
+
+```json
+{"readings": [{"type": "L", "air_temp_k": 298.9, "process_temp_k": 309.0,
+               "speed_rpm": 1410, "torque_nm": 65.7, "tool_wear_min": 191}]}
+```
+
+Response:
+
+```json
+{"threshold": 0.3005, "predictions": [{"failure_probability": 0.9933, "alert": true}]}
+```
+
+Readings outside physical limits, unknown fields and missing values return a 422 error that names
+the problem. Each request is logged as one line of JSON with an id, status and duration. The
+container runs as a non-root user. The API has no login, so don't expose it publicly as it is.
+
+## Design choices
 
 - **No leakage.** The `TWF`, `HDF`, `PWF`, `OSF` and `RNF` columns are only known after a failure,
   so they are dropped. The feature code also selects its inputs by name.
@@ -94,11 +131,11 @@ on a 4-core laptop. To compare runs, start `mlflow ui --backend-store-uri sqlite
 To reproduce the two extra experiments:
 
 ```powershell
-python -m predmaint.train --raw-features-only --model-dir artifacts/raw_only/model
+python -m predmaint.train --raw-features-only --label raw-features --model-dir artifacts/raw_only/model
 python -m predmaint.evaluate --model-dir artifacts/raw_only/model --output-dir artifacts/raw_only/evaluation
 
 python -m predmaint.prepare --split chronological --output-dir data/chronological
-python -m predmaint.train --train-path data/chronological/train.csv --model-dir artifacts/chronological/model
+python -m predmaint.train --train-path data/chronological/train.csv --label chronological --model-dir artifacts/chronological/model
 python -m predmaint.evaluate --test-path data/chronological/test.csv --model-dir artifacts/chronological/model --output-dir artifacts/chronological/evaluation
 ```
 

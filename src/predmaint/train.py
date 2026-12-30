@@ -63,7 +63,7 @@ def candidates(seed: int, engineered: bool) -> dict:
     }
 
 
-def train(df: pd.DataFrame, config: dict, engineered: bool = True):
+def train(df: pd.DataFrame, config: dict, engineered: bool = True, label: str = "main"):
     """Return (fitted pipeline, metadata). The model is chosen by cross-validated PR-AUC."""
     seed = config["random_state"]
     X, y = df.drop(columns=TARGET), df[TARGET]
@@ -80,7 +80,7 @@ def train(df: pd.DataFrame, config: dict, engineered: bool = True):
             random_state=seed,
             n_jobs=config["training"]["n_jobs"],
         )
-        with mlflow.start_run(run_name=name):
+        with mlflow.start_run(run_name=f"{label}/{name}", tags={"experiment": label}):
             search.fit(X, y)
             std = float(search.cv_results_["std_test_score"][search.best_index_])
             mlflow.log_params({"model": name, "engineered": engineered, **search.best_params_})
@@ -118,6 +118,7 @@ def main() -> None:
     parser.add_argument("--train-path", type=Path, default=Path("data/processed/train.csv"))
     parser.add_argument("--model-dir", type=Path, default=Path("artifacts/model"))
     parser.add_argument("--tracking-uri", default="sqlite:///mlflow.db")
+    parser.add_argument("--label", default="main", help="experiment name shown in MLflow")
     parser.add_argument("--raw-features-only", action="store_true", help="skip engineered features")
     args = parser.parse_args()
 
@@ -126,7 +127,9 @@ def main() -> None:
     mlflow.set_tracking_uri(args.tracking_uri)
     mlflow.set_experiment("predictive-maintenance")
 
-    model, metadata = train(df, load_config(args.config), engineered=not args.raw_features_only)
+    model, metadata = train(
+        df, load_config(args.config), engineered=not args.raw_features_only, label=args.label
+    )
 
     args.model_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, args.model_dir / "model.joblib")

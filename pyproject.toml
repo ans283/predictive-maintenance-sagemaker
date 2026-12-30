@@ -7,19 +7,18 @@ name = "predmaint"
 version = "0.1.0"
 description = "Machine failure-risk classification on the AI4I 2020 dataset"
 requires-python = ">=3.10"
+# The base install can load a model and predict. Extras add the rest.
 dependencies = [
     "joblib",
-    "matplotlib",
-    "mlflow",
     "numpy",
     "pandas",
-    "pyyaml",
     "scikit-learn>=1.10",
-    "xgboost",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+train = ["matplotlib", "mlflow", "pyyaml", "scipy", "xgboost"]
+api = ["fastapi", "uvicorn"]
+dev = ["predmaint[train,api]", "httpx2", "pytest", "ruff"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
