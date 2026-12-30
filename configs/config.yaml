@@ -1,0 +1,24 @@
+# All settings that affect results live here, not in the code.
+random_state: 42
+
+data:
+  url: https://archive.ics.uci.edu/static/public/601/ai4i+2020+predictive+maintenance+dataset.zip
+  # Checksum of ai4i2020.csv, so a changed or damaged download is caught.
+  sha256: dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e
+  test_size: 0.2
+
+training:
+  cv_folds: 5
+  search_iterations: 15
+  n_jobs: 4  # parallel workers; each one needs a few hundred MB of memory
+
+# ASSUMPTION: a missed failure costs 10x an unnecessary inspection.
+# A real plant would replace these with its own numbers.
+costs:
+  missed_failure: 10
+  false_alarm: 1
+
+# Minimum test results a model needs before it may be registered (Phase 4).
+quality_gate:
+  min_pr_auc: 0.70
+  min_recall: 0.75

@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Data and models are rebuilt by the pipeline
+data/
+artifacts/
+mlflow.db
+mlruns/
+
+# Secrets
+.env
+*.pem
+
+# Created by a VS Code extension, not part of this project
+.github/modernize/
